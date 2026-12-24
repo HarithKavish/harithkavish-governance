@@ -467,6 +467,30 @@ repositories:
       no API for the upload); CLAUDE_CODE_OAUTH_TOKEN not set, so automated review does
       not run yet; branch protection not configured.
 
+  - name: ci
+    role: infrastructure
+    adoption: integrated
+    last_checked: 2026-12-21
+    visibility: private
+    surface: none
+    notes: >-
+      The fleet: CI/CD for the owner's private repositories on ephemeral self-hosted
+      GitHub Actions runners, so their workflows run without GitHub-hosted runners. A
+      job that asks for the fleet label reaches the ci-fleet Cloudflare Worker through
+      a GitHub App's webhook; the Worker obtains a one-job runner config and starts the
+      runner in a Vercel Sandbox, which takes that one job and exits. Workflows opt in
+      through a RUNS_ON repository variable, so removing the variable returns them to
+      GitHub's runners. Built 2026-12-21 when GitHub stopped starting hosted jobs in the
+      account's private repositories (a billing block); self-hosted jobs kept running.
+      Onboarded new via protocols/REPOSITORY_ONBOARDING.md 2026-12-21:
+      main/development/runway created and protected, feature/claude created, default branch
+      development, GOVERNANCE.md/AGENTS.md/README.md added (land with ci#1),
+      claude-review.yml carried over from my_life, About/topics set, dependency alerts
+      on. Declares one exception in its GOVERNANCE.md: its first two commits went
+      straight to main, before any branch existed or was protected. Outstanding: social
+      preview not created (no API for the upload); CLAUDE_CODE_OAUTH_TOKEN not set, so
+      automated review does not run yet.
+
   - name: jarvis-labs
     role: infrastructure
     adoption: registered
