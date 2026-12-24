@@ -33,6 +33,19 @@ Format, newest first:
 
 ---
 
+## 2026-12-24T22:16:40Z -- Name the one template the review workflow is copied from
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested)
+- **Change:** `standards/DEVELOPMENT.md` § Automated Review names
+  `tools/policy/templates/claude-review.yml` as the only source for the review workflow, and
+  says this repository's own copy is not one. `protocols/REPOSITORY_ONBOARDING.md` step 7
+  points there instead of at "an existing ecosystem-member repository". No workflow changes.
+- **Why:** four pull requests (continuum#31, gallery#4, jarvis#106, nexus#28) copied this
+  repository's own older workflow, believing it canonical. Merging them would have removed
+  the verdict their gates read. They were closed on 2026-12-24 (UTC); nothing written down
+  prevented the next four.
+
 ## 2026-11-18T14:15:52Z -- Correct enforcement statements that no longer match the measured state
 
 - **Actor:** Claude (agent)

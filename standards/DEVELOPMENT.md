@@ -125,6 +125,14 @@ secrets, not only against the diff.
 Anything else stays open with the reason stated. Reviewing well and declining to merge is a
 complete outcome, not an unfinished one.
 
+**Copy the workflow from
+[tools/policy/templates/claude-review.yml](../tools/policy/templates/claude-review.yml),
+and from nowhere else.** It makes the reviewer open with `VERDICT: PASS`, `FAIL` or `HOLD`,
+and the template [pr-gate.yml](../tools/policy/templates/pr-gate.yml) lets nothing merge
+without reading that line. This repository's own `.github/workflows/claude-review.yml` is
+an older version with no verdict: it is not a template, and copying it into a repository
+that carries the gate blocks every pull request the gate needs a verdict for.
+
 Authenticates via the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`), not
 `ANTHROPIC_API_KEY` ([SECURITY.md](SECURITY.md)). The workflow also requires
 `permissions: id-token: write` — without it, the action fails silently after three
