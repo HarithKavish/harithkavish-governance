@@ -147,9 +147,9 @@ Per [standards/REPOSITORY.md](../standards/REPOSITORY.md):
 
 Add `.github/workflows/claude-review.yml` per
 [standards/DEVELOPMENT.md § Automated Review](../standards/DEVELOPMENT.md#automated-review),
-and set the `CLAUDE_CODE_OAUTH_TOKEN` secret on the repository. Use the workflow content
-from an existing ecosystem-member repository rather than writing it from scratch — it
-carries a permissions requirement (`id-token: write`) that fails silently, with no review
+and set the `CLAUDE_CODE_OAUTH_TOKEN` secret on the repository. Copy the template that
+section names rather than writing the workflow from scratch — it carries a permissions
+requirement (`id-token: write`) that fails silently, with no review
 posted and no visible error, when it is missing.
 
 ### 8. Register the repository
