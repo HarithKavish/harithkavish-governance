@@ -8,12 +8,14 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   # The real shared workflow, as this pull request changes it, called the way every repository calls it.
   preview:
     uses: ./.github/workflows/pr-checks.yml
+    permissions:
+      contents: read
+      pull-requests: write
 
   test:
     runs-on: ubuntu-latest

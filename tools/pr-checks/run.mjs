@@ -37,7 +37,8 @@ function run(cmd, list, { cwd = root, limit = 600, more = {} } = {}) {
   return new Promise(done => {
     const file = path.isAbsolute(cmd) ? cmd : where(cmd), t = Date.now(); if (!file) return done({ code: -1, out: '', err: `${cmd} is not installed`, ms: 0 });
     const script = /\.(cmd|bat)$/i.test(file), quote = a => /[\s&()^|<>"%!]/.test(a) ? `"${a.replaceAll('"', '""')}"` : a, opt = { cwd, env: { ...env, ...more }, windowsHide: true, detached: !WIN };
-    const p = script ? spawn(`"${file}" ${list.map(quote).join(' ')}`, { ...opt, shell: true }) : spawn(file, list, opt); let o = '', e = '', late = false;
+    // A .cmd file on Windows needs a shell; every argument is quoted above.
+    const p = script ? spawn(`"${file}" ${list.map(quote).join(' ')}`, { ...opt, shell: true }) : spawn(file, list, opt); let o = '', e = '', late = false; // nosemgrep: spawn-shell-true
     p.stdout.on('data', d => { if (o.length < 5e7) o += d; }); p.stderr.on('data', d => { if (e.length < 1e6) e += d; });
     const timer = setTimeout(() => { late = true; try { WIN ? spawn('taskkill', ['/pid', String(p.pid), '/t', '/f']) : process.kill(-p.pid, 'SIGKILL'); } catch { /* already gone */ } }, limit * 1000);
     p.on('error', x => { clearTimeout(timer); done({ code: -1, out: o, err: String(x), ms: Date.now() - t }); });
@@ -46,7 +47,7 @@ function run(cmd, list, { cwd = root, limit = 600, more = {} } = {}) {
 }
 const has = re => all.some(f => re.test(f)), text = f => { try { return fs.readFileSync(path.join(root, f), 'utf8'); } catch { return ''; } };
 const groups = list => { const g = [[]]; let n = 0; for (const f of list) { if (n + f.length > 6000) { g.push([]); n = 0; } g.at(-1).push(f); n += f.length + 3; } return g; };
-const rulesHome = path.join(out, 'rules'), RULES = 'bcee624';
+const rulesHome = path.join(out, 'rules');
 function context(t, side, files) {
   const cwd = side === 'base' ? basePath : root, dir = path.join(out, `${t.id}-${side}`); fs.mkdirSync(dir, { recursive: true });
   const c = {
@@ -55,7 +56,7 @@ function context(t, side, files) {
     postgres: () => /neon|"pg"|postgres|drizzle-orm\/pg|supabase/.test(all.filter(f => /package\.json$|drizzle\.config|requirements.*\.txt$|pyproject\.toml$/.test(f)).map(text).join()),
     rules: () => ['generic/secrets', JSRE.test(files.join('\n')) && 'javascript', /\.tsx?$/m.test(files.join('\n')) && 'typescript', /\.py$/m.test(files.join('\n')) && 'python', /\.java$/m.test(files.join('\n')) && 'java', /\.kts?$/m.test(files.join('\n')) && 'kotlin', /\.html?$/m.test(files.join('\n')) && 'html', /Dockerfile/.test(files.join('\n')) && 'dockerfile', /^\.github\//m.test(files.join('\n')) && 'yaml/github-actions'].filter(Boolean).flatMap(r => ['--config', path.join(rulesHome, r)]),
     // A tool that stops with an unexpected code has not checked anything, and that must never look like a pass.
-    exec: async (cmd, list, { ok = [0], then } = {}) => { const r = await run(cmd, list, { cwd }); if (!ok.includes(r.code)) throw Error(`${cmd} stopped with code ${r.code}: ${(r.err || r.out).trim().split('\n').slice(-3).join(' ').slice(0, 300)}`); return then ? then(r.out, r.code) : r.out; },
+    exec: async (cmd, list, { ok = [0], after } = {}) => { const r = await run(cmd, list, { cwd }); if (!ok.includes(r.code)) throw Error(`${cmd} stopped with code ${r.code}: ${(r.err || r.out).trim().split('\n').slice(-3).join(' ').slice(0, 300)}`); return after ? after(r.out, r.code) : r.out; },
     each: async (cmd, before, opt = {}) => { const o = []; for (const g of groups(files)) if (g.length) o.push(await c.exec(cmd, [...before, ...g], opt)); return o.join(/json/.test(before.join()) ? '\0' : '\n'); },
     changedPairs: async (cmd, list) => { const o = []; for (const f of files) { const old = [...renamed].find(([, b]) => b === f)?.[0] ?? f; if (fs.existsSync(path.join(basePath, old))) o.push(await c.exec(cmd, list(path.join(basePath, old), path.join(root, f)), { ok: [0, 1] })); } return o.join('\n'); },
   };

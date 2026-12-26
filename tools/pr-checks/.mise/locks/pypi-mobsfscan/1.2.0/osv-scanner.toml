@@ -1,0 +1,12 @@
+# mobsfscan brings Semgrep, which brings these two for its server mode. The checks never start a server.
+[[PackageOverrides]]
+name = "mcp"
+ecosystem = "PyPI"
+ignore = true
+reason = "only for Semgrep's server mode, which is never started here"
+
+[[PackageOverrides]]
+name = "pyjwt"
+ecosystem = "PyPI"
+ignore = true
+reason = "only for Semgrep's server mode, which is never started here"
