@@ -1,0 +1,7 @@
+# Used for projects without their own typos.toml.
+[default.extend-words]
+metalness = "metalness"
+mis = "mis"
+ist = "ist"
+[files]
+extend-exclude = ["*.min.js", "*.svg", "*lock.json", "*lock.yaml", "*.lock"]

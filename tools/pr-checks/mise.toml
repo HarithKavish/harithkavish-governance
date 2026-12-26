@@ -1,0 +1,35 @@
+# The tools of the pull request checks, for Linux. Exact versions and checksums are in mise.lock.
+# Update: mise lock --platform linux-x64 --bump, then run test.mjs. Only the tools a pull request needs are installed.
+[settings]
+minimum_release_age = "7d"   # hijacked releases are usually caught within a week
+lockfile = true
+jobs = 6
+
+[tools]
+actionlint = "1.7.12"
+betterleaks = "2.0.3"
+biome = "2.6.11"
+hadolint = "2.17.0"
+jscpd = "5.4.4"
+ktlint = "2.0.0"
+lychee = "0.24.2"
+osv-scanner = "2.8.0"
+oxlint = "1.98.0"
+ruff = "0.17.8"
+rumdl = "0.4.2"
+shellcheck = "0.12.0"
+trivy = "0.77.0"
+ty = "1.5.0"
+typos = "1.53.0"
+uv = "latest"
+vacuum = "0.43.2"
+zizmor = "1.33.1"
+"github:detekt/detekt" = { version = "1.23.8", asset_pattern = "detekt-cli-*.zip" }
+"github:oasdiff/oasdiff" = "1.46.0"
+"github:opengrep/opengrep" = { version = "2.2.0", asset_pattern = "opengrep_linux_x86" }
+"github:sbdchd/squawk" = "2.75.0"
+"npm:fallow" = "3.59.1"
+"npm:html-validate" = "11.29.0"
+"pypi:lizard" = "1.26.2"
+"pypi:mobsfscan" = "1.2.0"
+"pypi:vulture" = "2.16"

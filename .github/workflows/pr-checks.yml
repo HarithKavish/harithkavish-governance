@@ -1,0 +1,110 @@
+name: PR checks (shared)
+
+# The checks of every repository, called by its .github/workflows/checks.yml
+# (template: tools/policy/templates/checks.yml). What runs where: tools/pr-checks/README.md.
+#
+# Two jobs on purpose. `run` executes tools and the project's own code, so it can only read.
+# `result` never touches the project's code and is the only one that may write the comment.
+# Its status, `checks / result`, is the required check.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  run:
+    # Private repositories set the variable RUNS_ON to the owner's own runner.
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      tools: ${{ steps.tools.outputs.report }}
+      project: ${{ steps.project.outputs.report }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: HarithKavish/harithkavish-governance
+          ref: ${{ job.workflow_sha }}
+          path: governance
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install mise
+        run: |
+          set -euo pipefail
+          # The owner's runner keeps its tool folder between runs. Whatever lies there is only used if
+          # the copy matches the checksum.
+          keep="$RUNNER_TOOL_CACHE/mise-2026.12.12-linux-x64"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ok() { echo "cc98a038f7c1cc65842e94f2f6640c030f992482163f50cdb86f38232b6a7a7b  $RUNNER_TEMP/bin/mise" | sha256sum -c --status -; }
+          cp "$keep" "$RUNNER_TEMP/bin/mise" 2>/dev/null || true
+          if ! ok; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/mise" https://github.com/jdx/mise/releases/download/v2026.12.12/mise-v2026.12.12-linux-x64
+            ok || { echo "::error::mise does not match its checksum"; exit 1; }
+            cp "$RUNNER_TEMP/bin/mise" "$keep" || true
+          fi
+          chmod +x "$RUNNER_TEMP/bin/mise"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"; fi
+      # The project's own code runs only in the second step. By then GitHub holds the answer of the
+      # first one, so that code cannot change it.
+      - name: Tools
+        id: tools
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          MISE_DATA_DIR: ${{ runner.temp }}/mise
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node governance/tools/pr-checks/run.mjs --phase tools --root project --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/tools"
+          echo "report=$(gzip -9c "$RUNNER_TEMP/tools/report.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - name: The project's own checks
+        id: project
+        if: always() && steps.tools.outcome != 'skipped'
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          MISE_DATA_DIR: ${{ runner.temp }}/mise
+        run: |
+          node governance/tools/pr-checks/run.mjs --phase project --root project --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/project"
+          echo "report=$(gzip -9c "$RUNNER_TEMP/project/report.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+  result:
+    needs: run
+    if: always()   # a skipped job would count as passed
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: HarithKavish/harithkavish-governance
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write the comment and decide
+        env:
+          TOOLS: ${{ needs.run.outputs.tools }}
+          PROJECT: ${{ needs.run.outputs.project }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          IS_PUBLIC: ${{ !github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          for part in TOOLS PROJECT; do printf '%s' "${!part}" | base64 -d | gunzip > "$RUNNER_TEMP/$part.json" || true; done
+          node tools/pr-checks/comment.mjs "$RUNNER_TEMP/TOOLS.json" "$RUNNER_TEMP/PROJECT.json"

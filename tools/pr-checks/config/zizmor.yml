@@ -1,0 +1,6 @@
+# Used for projects without their own zizmor.yml: a version tag on an action is accepted here.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "*": ref-pin
