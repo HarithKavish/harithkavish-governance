@@ -1,0 +1,89 @@
+name: PR checks (shared)
+
+# The checks of every repository, called by its .github/workflows/checks.yml
+# (template: tools/policy/templates/checks.yml). What runs where: tools/pr-checks/README.md.
+#
+# Two jobs on purpose. `run` executes tools and the project's own code, so it can only read.
+# `result` never touches the project's code and is the only one that may write the comment.
+# Its status, `checks / result`, is the required check.
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  run:
+    # Private repositories set the variable RUNS_ON to the owner's own runner.
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: HarithKavish/harithkavish-governance
+          ref: ${{ job.workflow_sha }}
+          path: governance
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install mise
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/mise" https://github.com/jdx/mise/releases/download/v2026.12.12/mise-v2026.12.12-linux-x64
+          echo "cc98a038f7c1cc65842e94f2f6640c030f992482163f50cdb86f38232b6a7a7b  $RUNNER_TEMP/bin/mise" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bin/mise"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          if [ -n "${JAVA_HOME_21_X64:-}" ]; then echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"; fi
+      - name: Run the checks
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          MISE_DATA_DIR: ${{ runner.temp }}/mise
+        run: node governance/tools/pr-checks/run.mjs --root project --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/checks"
+      - id: report
+        run: echo "report=$(gzip -9c "$RUNNER_TEMP/checks/report.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
+
+  result:
+    needs: run
+    if: always()
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: The checks did not finish
+        if: needs.run.result != 'success'
+        run: |
+          echo "::error::The checks stopped before they gave an answer, so nothing was checked. Open the job 'run', then run it again."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          repository: HarithKavish/harithkavish-governance
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write the comment and decide
+        env:
+          REPORT: ${{ needs.run.outputs.report }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          IS_PUBLIC: ${{ !github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REPORT" | base64 -d | gunzip > "$RUNNER_TEMP/report.json"
+          node tools/pr-checks/comment.mjs "$RUNNER_TEMP/report.json"

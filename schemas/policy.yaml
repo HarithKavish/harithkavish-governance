@@ -58,18 +58,18 @@ stages:
   development:
     accepts_from: ["feature/*", "hotfix/*", "dependabot/*", "policy/*"]   # policy/*: the engine's adoption PRs
     merge_method: squash
-    required_checks: [gate, policy, ci]
+    required_checks: [gate, checks / result, policy, ci]
     auto_merge: on_pass          # the reviewer enables it on PASS
   runway:
     accepts_from: [development]
     merge_method: merge          # promotions keep every commit: one history
-    required_checks: [gate, policy, ci, security, sonar]
+    required_checks: [gate, checks / result, policy, ci, security, sonar]
     open_promotion: automatic    # the engine opens development -> runway
     auto_merge: on_pass
   main:
     accepts_from: [runway, "hotfix/*"]
     merge_method: merge
-    required_checks: [gate, policy, ci, security, sonar, release]
+    required_checks: [gate, checks / result, policy, ci, security, sonar, release]
     verifiers_required: true     # every applicable verifier, plus live-surface evidence
     open_promotion: automatic    # the engine opens runway -> main
     auto_merge: on_pass
@@ -130,6 +130,7 @@ verifiers:
 # Checks every repository runs, whatever it contains.
 common_checks:
   gate:      Claude's verdict on the change (claude-review.yml + pr-gate.yml)
+  checks / result: the shared tools (tools/pr-checks), chosen by what the pull request changes; quick into development, full into runway and main; only new problems fail
   policy:    the change comes from an allowed branch for its target, the governed workflows are unmodified, and .project/project.yaml is valid and matches what is detected
   ci:        the repository's own build and tests, as declared in .project/project.yaml (a repository with none declares that)
   security:  secret scan (gitleaks) and dependency scan (osv-scanner) over the change; no unresolved finding of high severity or above

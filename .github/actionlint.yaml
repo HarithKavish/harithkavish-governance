@@ -1,0 +1,5 @@
+# actionlint does not know job.workflow_sha yet; GitHub documents it for reusable workflows.
+paths:
+  .github/workflows/pr-checks.yml:
+    ignore:
+      - 'property "workflow_sha" is not defined'

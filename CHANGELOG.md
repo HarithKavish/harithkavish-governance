@@ -33,6 +33,20 @@ Format, newest first:
 
 ---
 
+## 2026-12-26T09:33:50Z -- One shared set of pull request checks for every repository
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested)
+- **Change:** `tools/pr-checks/` and the reusable workflow `.github/workflows/pr-checks.yml` run
+  29 tools and the project's own tests on a pull request, quick into `development` and full into
+  `runway` and `main`. `tools/policy/templates/checks.yml` is the small file each repository
+  carries. `standards/BRANCHING.md` and `schemas/policy.yaml` add the required check
+  `checks / result` to all three gates; the policy engine distributes and requires it.
+- **Why:** the owner asked for the checks to start by themselves on every pull request, to say on
+  it which of them apply, and to be enforced in every repository. Until now only the review
+  verdict was required: a failing scan or build never stopped a merge. Only new problems block,
+  because otherwise the older ones would have frozen every repository on the first day.
+
 ## 2026-12-24T22:26:22Z -- Require the security baseline at creation; onboarding creates all three branches
 
 - **Actor:** Claude (agent)

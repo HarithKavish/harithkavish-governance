@@ -1,0 +1,43 @@
+name: PR checks test
+
+# Proves the shared checks before a change to them reaches every repository.
+
+on:
+  pull_request:
+    paths: ['tools/pr-checks/**', '.github/workflows/pr-checks*.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install mise as the real workflow does
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/mise" https://github.com/jdx/mise/releases/download/v2026.12.12/mise-v2026.12.12-linux-x64
+          echo "cc98a038f7c1cc65842e94f2f6640c030f992482163f50cdb86f38232b6a7a7b  $RUNNER_TEMP/bin/mise" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/bin/mise"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: node tools/pr-checks/test.mjs
+      - name: Static site checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          echo '<!doctype html><html><head></head><body><img src="a.png"><script>throw Error("planted")</script></body></html>' > "$RUNNER_TEMP/site/index.html"
+          cat > tools/pr-checks/site-test.mjs <<'JS'
+          import { spawn } from 'node:child_process';
+          import { siteChecks } from './site.mjs';
+          const run = (c, l, o) => new Promise(d => { let out = ''; const p = spawn(c, l, { cwd: o.cwd, env: { ...process.env, ...o.more } }); p.stdout.on('data', x => out += x); p.stderr.on('data', x => out += x); p.on('close', code => { if (code) console.log(out.slice(-1500)); d({ code, out, err: '' }); }); });
+          const r = await siteChecks(process.argv[2], run); console.log(JSON.stringify(r, null, 1));
+          if (r.length !== 3 || r.some(x => x.state === 'error') || !r[0].findings.some(f => /planted/.test(f.text)) || r[1].state !== 'advice') process.exit(1);
+          JS
+          node tools/pr-checks/site-test.mjs "$RUNNER_TEMP/site"

@@ -183,9 +183,13 @@ The exact required checks per branch are data, in
 
 | Into | Required |
 |---|---|
-| `development` | `gate` (the code reviewer's verdict), `policy`, `ci` |
-| `runway` | the above, plus `security` (secret and dependency scan) and `sonar` |
+| `development` | `gate` (the code reviewer's verdict), `checks / result` (the shared tools, quick set), `policy`, `ci` |
+| `runway` | the above, with the full set of shared tools, plus `security` (secret and dependency scan) and `sonar` |
 | `main` | the above, plus `release`: every **verifier** that applies to the repository says PASS |
+
+`checks / result` is one system for every repository ([tools/pr-checks](../tools/pr-checks/README.md)):
+every tool decides whether it applies to the pull request, one comment says what each found or
+why it was not needed, and only a problem the pull request adds can block it.
 
 A **verifier** checks one platform the repository runs on — Cloudflare, Vercel, GitHub
 Pages, MongoDB Atlas, Render, Android, the Oracle VM — plus `live-surface`, the fetch of
