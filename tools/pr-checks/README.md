@@ -16,6 +16,14 @@ repository with its next pull request.
 [`tools.mjs`](tools.mjs) is the list: which files make a tool applicable, whether it blocks, and how
 its answer is read. [`project.mjs`](project.mjs) runs the project's own steps.
 
+## Where it runs
+
+The owner's own pipeline (HarithKavish/ci) comes first and GitHub Actions is the backup. The repository
+variable `CHECKS_VIA` decides: with `fleet`, the pipeline runs [`fleet.sh`](fleet.sh) and reports
+`checks / result`; without it, GitHub runs the workflow. Both use the same tools and write the same comment.
+
+Not on our own pipeline yet: the Android tests and the three browsers. They need more than its free compute.
+
 ## Rules
 
 - **Only new problems block.** Each tool runs on the new and the old version, and what both have is

@@ -59,7 +59,7 @@ export async function projectChecks(c) {
   }
 
   const site = all.includes('index.html') ? '.' : ['dist', 'out', 'build'].find(d => fs.existsSync(path.join(root, d, 'index.html')));
-  const why = !full ? 'runs on the way into runway' : !site ? 'the project has no page that can be opened as plain files' : !HOSTED || !LINUX ? 'browsers run only on GitHub\'s own machines' : '';
+  const why = !full ? 'runs on the way into runway' : !site ? 'the project has no page that can be opened as plain files' : !HOSTED || !LINUX ? 'browsers run only when GitHub\'s own machines do the checks' : '';
   if (why) row('site', 'Browsers, accessibility and speed', false, full ? 'na' : 'later', { why });
   else { const { siteChecks } = await import('./site.mjs'); out.push(...await siteChecks(path.join(root, site), run)); }
   return out;

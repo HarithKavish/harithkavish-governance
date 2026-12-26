@@ -19,14 +19,14 @@ const body = `${MARK}
 
 Into \`${r.layer}\`: ${NAMES[r.layer]}. ${ok.length + old.length + advice.length + blocked.length} of ${r.results.length} checks applied, ${r.seconds} s. Only what is new since ${r.from.startsWith('origin/') ? `\`${safe(r.from.slice(7))}\`` : safe(r.from)} can block.
 ${blocked.length ? `\n#### Fix these\n${blocked.map(x => `\n**${safe(x.name)}** (${safe(x.id)})\n${detail(x)}\n`).join('')}` : ''}${advice.length ? `\n<details><summary>Worth a look, does not block (${advice.length})</summary>\n${advice.map(x => `\n**${safe(x.name)}** (${safe(x.id)})\n${detail(x)}\n`).join('')}\n</details>\n` : ''}${table('Passed', ok, x => `nothing new${before(x)}${x.files ? `, ${x.files} file${x.files > 1 ? 's' : ''}` : ''}`)}${table('Already failing before this pull request', old, x => safe(x.why))}${table('Not needed here', na, x => safe(x.why))}${table('Comes later', later, x => safe(x.why))}
-<sub>Commit ${r.sha.slice(0, 7)}. [Run](https://github.com/${repo}/actions/runs/${GITHUB_RUN_ID}). [How this works](https://github.com/HarithKavish/harithkavish-governance/tree/development/tools/pr-checks)</sub>
+<sub>Commit ${r.sha.slice(0, 7)}. ${GITHUB_RUN_ID ? `[Run](https://github.com/${repo}/actions/runs/${GITHUB_RUN_ID})` : 'Ran on our own pipeline'}. [How this works](https://github.com/HarithKavish/harithkavish-governance/tree/development/tools/pr-checks)</sub>
 `.slice(0, 64000);
 if (GITHUB_STEP_SUMMARY) fs.appendFileSync(GITHUB_STEP_SUMMARY, body);
 if (process.argv.includes('--print')) console.log(body);
 else {
   const api = async (method, p, data) => { const x = await fetch(`https://api.github.com/repos/${repo}/${p}`, { method, headers: { authorization: `Bearer ${GH_TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'pr-checks' }, body: data && JSON.stringify(data) }); if (!x.ok) throw Error(`${method} ${p}: ${x.status}`); return x.json(); };
   try {
-    let mine; for (let page = 1; !mine; page++) { const list = await api('GET', `issues/${PR}/comments?per_page=100&page=${page}`); mine = list.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(MARK)); if (list.length < 100) break; }
+    let mine; for (let page = 1; !mine; page++) { const list = await api('GET', `issues/${PR}/comments?per_page=100&page=${page}`); mine = list.find(c => ['github-actions[bot]', 'harithkavish-fleet[bot]'].includes(c.user.login) && c.body.startsWith(MARK)); if (list.length < 100) break; }
     await (mine ? api('PATCH', `issues/comments/${mine.id}`, { body }) : api('POST', `issues/${PR}/comments`, { body }));
   } catch (e) { console.log(`::warning::The comment could not be written (${e.message}); the result is in the run summary.`); }
 }

@@ -19,6 +19,10 @@ permissions: {}
 
 jobs:
   checks:
+    # GitHub is the backup. With the variable CHECKS_VIA set to "fleet", the owner's own pipeline
+    # (HarithKavish/ci) reports "checks / result" and this job is skipped. A skipped job here is
+    # called "checks", not "checks / result", so skipping never counts as passing.
+    if: vars.CHECKS_VIA != 'fleet'
     permissions:
       contents: read
       pull-requests: write

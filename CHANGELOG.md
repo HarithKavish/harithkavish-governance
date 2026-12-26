@@ -33,6 +33,16 @@ Format, newest first:
 
 ---
 
+## 2026-12-26T10:35:53Z -- The owner's own pipeline runs the pull request checks; GitHub Actions is the backup
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested)
+- **Change:** `tools/policy/templates/checks.yml` skips its job when the repository variable
+  `CHECKS_VIA` is `fleet`. `tools/pr-checks/fleet.sh` runs the same checks on the pipeline of
+  HarithKavish/ci, which reports the same `checks / result`. `mise.sh` is the pinned installer both use.
+- **Why:** the owner decided that CI/CD belongs to his own pipeline and that GitHub Actions is only
+  for backup. A variable switches a repository without another change to its files.
+
 ## 2026-12-26T09:33:50Z -- One shared set of pull request checks for every repository
 
 - **Actor:** Claude (agent)

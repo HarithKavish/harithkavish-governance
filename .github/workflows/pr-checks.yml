@@ -41,18 +41,8 @@ jobs:
       - name: Install mise
         run: |
           set -euo pipefail
-          # The owner's runner keeps its tool folder between runs. Whatever lies there is only used if
-          # the copy matches the checksum.
-          keep="$RUNNER_TOOL_CACHE/mise-2026.12.12-linux-x64"
-          mkdir -p "$RUNNER_TEMP/bin"
-          ok() { echo "cc98a038f7c1cc65842e94f2f6640c030f992482163f50cdb86f38232b6a7a7b  $RUNNER_TEMP/bin/mise" | sha256sum -c --status -; }
-          cp "$keep" "$RUNNER_TEMP/bin/mise" 2>/dev/null || true
-          if ! ok; then
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/mise" https://github.com/jdx/mise/releases/download/v2026.12.12/mise-v2026.12.12-linux-x64
-            ok || { echo "::error::mise does not match its checksum"; exit 1; }
-            cp "$RUNNER_TEMP/bin/mise" "$keep" || true
-          fi
-          chmod +x "$RUNNER_TEMP/bin/mise"
+          # The owner's runner keeps its tool folder between runs.
+          bash governance/tools/pr-checks/mise.sh "$RUNNER_TEMP/bin" "$RUNNER_TOOL_CACHE"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           if [ -n "${JAVA_HOME_21_X64:-}" ]; then echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"; fi
       # The project's own code runs only in the second step. By then GitHub holds the answer of the
