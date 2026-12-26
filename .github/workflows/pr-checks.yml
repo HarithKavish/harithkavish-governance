@@ -20,7 +20,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      report: ${{ steps.report.outputs.report }}
+      tools: ${{ steps.tools.outputs.report }}
+      project: ${{ steps.project.outputs.report }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,29 +47,38 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/mise"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           if [ -n "${JAVA_HOME_21_X64:-}" ]; then echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"; fi
-      - name: Run the checks
+      # The project's own code runs only in the second step. By then GitHub holds the answer of the
+      # first one, so that code cannot change it.
+      - name: Tools
+        id: tools
         env:
           BASE: ${{ github.event.pull_request.base.ref }}
           HEAD: ${{ github.event.pull_request.head.ref }}
           MISE_DATA_DIR: ${{ runner.temp }}/mise
-        run: node governance/tools/pr-checks/run.mjs --root project --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/checks"
-      - id: report
-        run: echo "report=$(gzip -9c "$RUNNER_TEMP/checks/report.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node governance/tools/pr-checks/run.mjs --phase tools --root project --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/tools"
+          echo "report=$(gzip -9c "$RUNNER_TEMP/tools/report.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - name: The project's own checks
+        id: project
+        if: always() && steps.tools.outcome != 'skipped'
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          MISE_DATA_DIR: ${{ runner.temp }}/mise
+        run: |
+          node governance/tools/pr-checks/run.mjs --phase project --root project --base "$BASE" --head "$HEAD" --out "$RUNNER_TEMP/project"
+          echo "report=$(gzip -9c "$RUNNER_TEMP/project/report.json" | base64 -w0)" >> "$GITHUB_OUTPUT"
 
   result:
     needs: run
-    if: always()
+    if: always()   # a skipped job would count as passed
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
     steps:
-      - name: The checks did not finish
-        if: needs.run.result != 'success'
-        run: |
-          echo "::error::The checks stopped before they gave an answer, so nothing was checked. Open the job 'run', then run it again."
-          exit 1
       - uses: actions/checkout@v4
         with:
           repository: HarithKavish/harithkavish-governance
@@ -79,11 +89,14 @@ jobs:
           node-version: 22
       - name: Write the comment and decide
         env:
-          REPORT: ${{ needs.run.outputs.report }}
+          TOOLS: ${{ needs.run.outputs.tools }}
+          PROJECT: ${{ needs.run.outputs.project }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           IS_PUBLIC: ${{ !github.event.repository.private }}
         run: |
           set -euo pipefail
-          printf '%s' "$REPORT" | base64 -d | gunzip > "$RUNNER_TEMP/report.json"
-          node tools/pr-checks/comment.mjs "$RUNNER_TEMP/report.json"
+          for part in TOOLS PROJECT; do printf '%s' "${!part}" | base64 -d | gunzip > "$RUNNER_TEMP/$part.json" || true; done
+          node tools/pr-checks/comment.mjs "$RUNNER_TEMP/TOOLS.json" "$RUNNER_TEMP/PROJECT.json"

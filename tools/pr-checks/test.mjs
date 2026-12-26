@@ -31,10 +31,13 @@ g('checkout', '-q', clean); put('README.md', '# Title\n\nPlain words.\n'); const
 
 let bad = 0; const say = (good, text) => { if (!good) bad++; console.log(`${good ? 'ok  ' : 'BAD '} ${text}`); };
 function go(name, at, fork, head = 'development', base = 'runway') {
-  g('checkout', '-q', at); const out = path.join(tmp, name), r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'run.mjs'), '--root', root, '--base', base, '--head', head, '--fork-point', fork, '--out', out, ...pass], { encoding: 'utf8', env: { ...process.env, RUNNER_ENVIRONMENT: 'self-hosted' } });
-  if (!fs.existsSync(path.join(out, 'report.json'))) { console.log(r.stdout, r.stderr); process.exit(1); }
-  const c = spawnSync(process.execPath, [path.join(import.meta.dirname, 'comment.mjs'), path.join(out, 'report.json'), '--print'], { encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'x/y', IS_PUBLIC: 'true', GITHUB_RUN_ID: '1', GITHUB_STEP_SUMMARY: '' } }); fs.writeFileSync(path.join(out, 'comment.md'), c.stdout);
-  return { by: Object.fromEntries(JSON.parse(fs.readFileSync(path.join(out, 'report.json'), 'utf8')).results.map(x => [x.id, x])), code: c.status, comment: c.stdout };
+  g('checkout', '-q', at); const out = path.join(tmp, name), files = [];
+  for (const phase of ['tools', 'project']) {
+    const r = spawnSync(process.execPath, [path.join(import.meta.dirname, 'run.mjs'), '--phase', phase, '--root', root, '--base', base, '--head', head, '--fork-point', fork, '--out', path.join(out, phase), ...pass], { encoding: 'utf8', env: { ...process.env, RUNNER_ENVIRONMENT: 'self-hosted' } }), f = path.join(out, phase, 'report.json'); files.push(f);
+    if (!fs.existsSync(f) || /mise stopped/.test(r.stdout)) console.log(r.stdout, r.stderr); if (!fs.existsSync(f)) process.exit(1);
+  }
+  const c = spawnSync(process.execPath, [path.join(import.meta.dirname, 'comment.mjs'), ...files, '--print'], { encoding: 'utf8', env: { ...process.env, GITHUB_REPOSITORY: 'x/y', IS_PUBLIC: 'true', GITHUB_RUN_ID: '1', GITHUB_STEP_SUMMARY: '' } }); fs.writeFileSync(path.join(out, 'comment.md'), c.stdout);
+  return { by: Object.fromEntries(files.flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).results).map(x => [x.id, x])), code: c.status, comment: c.stdout };
 }
 const skip = new Set(process.platform === 'win32' ? [] : spawnSync('pwsh', ['-v']).error ? ['psscriptanalyzer'] : []);
 const a = go('new', faults, clean); for (const t of TOOLS) if (!skip.has(t.id)) say(a.by[t.id].state === (t.blocks ? 'fail' : 'advice'), `new fault, ${t.id}: ${a.by[t.id].state} ${a.by[t.id].fresh ?? a.by[t.id].why}`);
@@ -43,5 +46,6 @@ const b = go('old', moved, faults); for (const t of TOOLS.filter(t => !t.once &&
 say(b.by.test?.state === 'old', `old fault, the project's own test: ${b.by.test?.state}`); say(b.code === 0, 'old faults do not block'); say(!/opengrep \| nothing new,? \d+ older/.test(b.comment), 'a public comment does not count old security findings');
 const w = go('words', words, clean, 'feature/x', 'development'), ran = Object.values(w.by).filter(x => ['ok', 'advice', 'fail', 'error'].includes(x.state)).map(x => x.id).sort().join(); say(ran === 'betterleaks,branch,links,rumdl,typos', `one text file starts only: ${ran}`); say(Object.values(w.by).every(x => !['na', 'later'].includes(x.state) || x.why), 'every other tool says why not');
 const wrong = go('branch', words, clean, 'feature/x', 'main'); say(wrong.by.branch.state === 'fail', 'a feature branch cannot go into main');
+const lost = spawnSync(process.execPath, [path.join(import.meta.dirname, 'comment.mjs'), path.join(tmp, 'words/tools/report.json'), path.join(tmp, 'nothing.json'), '--print'], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } }); say(lost.status === 1 && /stopped before it gave an answer/.test(lost.stdout), 'a part that did not finish blocks, and the comment says so');
 if (process.env.KEEP) console.log(tmp); else fs.rmSync(tmp, { recursive: true, force: true });
 console.log(bad ? `${bad} wrong` : 'All good'); process.exit(bad ? 1 : 0);

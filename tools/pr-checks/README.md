@@ -25,7 +25,11 @@ its answer is read. [`project.mjs`](project.mjs) runs the project's own steps.
 - **A tool that breaks is not a pass.** A blocking tool that stops without an answer blocks.
 - **Public comments hold no list of old security findings.**
 - **The job that runs project code can only read.** A second job, which never touches that code, writes
-  the comment. Neither gets a secret.
+  the comment. Neither gets a secret. Within the first job, project code runs after the tools have
+  handed over their answer, so it cannot change it. It could still fake its own test result: that is
+  what the code review is for.
+- **A pull request from a fork gets no comment**, because GitHub gives it no right to write. The answer
+  is in the run summary, and it blocks all the same.
 
 A wrong secret alarm is silenced on its own line with `gitleaks:allow` and a reason. Other tools use the
 project's own settings file, which always wins over `config/`.
@@ -33,7 +37,7 @@ project's own settings file, which always wins over `config/`.
 ## Change a tool
 
 1. Edit `mise.toml` and `tools.mjs`.
-2. `mise lock --platform linux-x64`
+2. `mise lock --platform linux-x64` in this folder, and commit `mise.lock` and `.mise/locks`
 3. `node test.mjs` plants a fault for every tool. It proves that new faults are found and old ones do not block.
 
 ## Not covered

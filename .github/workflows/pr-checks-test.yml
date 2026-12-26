@@ -8,10 +8,17 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
+  # The real shared workflow, as this pull request changes it, called the way every repository calls it.
+  preview:
+    uses: ./.github/workflows/pr-checks.yml
+
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +36,8 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/mise"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: node tools/pr-checks/test.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Static site checks
         run: |
           mkdir -p "$RUNNER_TEMP/site"

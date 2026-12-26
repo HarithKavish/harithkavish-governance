@@ -1,6 +1,6 @@
 // Runs the checks a pull request needs and writes report.json. It only reads the project; the comment is made by
 // comment.mjs in a separate job, because this one also runs the project's own code and so holds no right to write.
-//   node run.mjs --root <checkout> --base <branch> --head <branch> [--fork-point <commit>] [--out <folder>] [--no-install] [--only a,b]
+//   node run.mjs --phase tools|project --root <checkout> --base <branch> --head <branch> [--fork-point <commit>] [--out <folder>] [--no-install] [--only a,b]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,8 @@ import { projectChecks } from './project.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; }, HERE = import.meta.dirname, WIN = process.platform === 'win32';
 const root = path.resolve(arg('root', '.')), baseBranch = arg('base', 'development'), headBranch = arg('head', 'feature/local'), out = path.resolve(arg('out', path.join(os.tmpdir(), 'pr-checks')));
+const phase = arg('phase'); // the project's own code runs in a later step, when the answer of the tools is already handed over
+if (!phase || !['tools', 'project'].includes(phase)) throw Error('--phase tools or --phase project');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const LAYERS = ['development', 'runway', 'main'], layer = LAYERS.includes(baseBranch) ? baseBranch : 'development', level = LAYERS.indexOf(layer), full = level > 0;
 const git = (...a) => execFileSync('git', ['-C', root, '-c', 'core.quotePath=false', ...a], { encoding: 'utf8', maxBuffer: 5e8, stdio: ['ignore', 'pipe', 'pipe'] }).trim(), tryGit = (...a) => { try { return git(...a); } catch { return ''; } };
@@ -28,7 +30,7 @@ const touched = clean(changed.join('\0')), present = new Set(all), scopeFiles = 
 const basePath = path.join(out, 'base'); git('worktree', 'prune'); git('worktree', 'add', '--detach', '--force', basePath, since);
 const cleanup = () => tryGit('worktree', 'remove', '--force', basePath);
 
-const env = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', CI: 'true', PYTHONUTF8: '1', DO_NOT_TRACK: '1', FALLOW_TELEMETRY: '0', MISE_GLOBAL_CONFIG_FILE: path.join(HERE, 'mise.toml'), MISE_YES: '1' };
+const env = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', CI: 'true', PYTHONUTF8: '1', DO_NOT_TRACK: '1', FALLOW_TELEMETRY: '0', MISE_TRUSTED_CONFIG_PATHS: HERE, MISE_YES: '1' };
 const pathKey = Object.keys(env).find(k => k.toLowerCase() === 'path') ?? 'PATH';
 const where = cmd => { for (const d of env[pathKey].split(path.delimiter)) for (const x of WIN ? ['.exe', '.cmd', '.bat', ''] : ['']) { const f = path.join(d, cmd + x); try { if (d && fs.statSync(f).isFile()) return f; } catch { /* not here */ } } return ''; };
 function run(cmd, list, { cwd = root, limit = 600, more = {} } = {}) {
@@ -63,7 +65,7 @@ const JSRE = /\.[cm]?[jt]sx?$/m;
 
 // Which checks apply. Each one says why not, in words for the comment.
 const only = arg('only')?.split(','), results = [], todo = [];
-for (const t of TOOLS) {
+if (phase === 'tools') for (const t of TOOLS) {
   const files = scopeFiles.filter(f => t.files.test(f) && !/\.min\.(js|css)$/.test(f)), row = { id: t.id, name: t.name, blocks: !!t.blocks, private: !!t.private };
   if (only && !only.includes(t.id)) continue;
   if (LAYERS.indexOf(t.from) > level) { results.push({ ...row, state: 'later', why: `runs on the way into ${t.from}` }); continue; }
@@ -74,10 +76,10 @@ for (const t of TOOLS) {
 
 // Only what is needed gets installed. mise checks every file against the checksums in mise.lock.
 if (!process.argv.includes('--no-install')) {
-  const want = [...new Set(todo.flatMap(x => x.t.use ?? []))];
-  if (want.length) { const r = await run('mise', ['install', '--locked', ...want], { cwd: out, limit: 300 }); console.log(r.out + r.err); if (r.code) console.log(`::warning::mise stopped with code ${r.code}`); }
+  const want = [...new Set(phase === 'project' ? ['uv'] : todo.flatMap(x => x.t.use ?? []))];
+  if (want.length) { const r = await run('mise', ['install', '--locked', ...want], { cwd: HERE, limit: 300 }); console.log(r.out + r.err); if (r.code) console.log(`::warning::mise stopped with code ${r.code}`); }
 }
-const bins = await run('mise', ['bin-paths'], { cwd: process.argv.includes('--no-install') ? os.homedir() : out, more: process.argv.includes('--no-install') ? { MISE_GLOBAL_CONFIG_FILE: '' } : {} });
+const bins = await run('mise', ['bin-paths'], { cwd: process.argv.includes('--no-install') ? os.homedir() : HERE });
 env[pathKey] = [...bins.out.trim().split(/\r?\n/).filter(Boolean), env[pathKey]].join(path.delimiter);
 if (todo.some(x => x.t.rules)) {
   const r = arg('rules'); if (r) fs.symlinkSync(path.resolve(r), rulesHome, 'junction');
@@ -106,7 +108,7 @@ async function check({ t, row, files }) {
 }
 const waiting = [...todo], size = Math.min(4, os.availableParallelism()); const began = Date.now();
 await Promise.all(Array.from({ length: size }, async () => { while (waiting.length) await check(waiting.shift()); }));
-if (!only || only.includes('project')) results.push(...await projectChecks({ root, basePath, out, all, touched, layer, level, full, baseBranch, headBranch, run, where, text, tryGit, since }));
+if (phase === 'project') results.push(...await projectChecks({ root, basePath, out, all, touched, layer, level, full, baseBranch, headBranch, run, where, text, tryGit, since }));
 cleanup();
 const report = { repo: process.env.GITHUB_REPOSITORY ?? path.basename(root), layer, baseBranch, headBranch, from, sha: git('rev-parse', 'HEAD'), changed: touched.length, seconds: Math.round((Date.now() - began) / 1000), results };
 fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report));

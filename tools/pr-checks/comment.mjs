@@ -1,7 +1,9 @@
 // Turns report.json into one comment on the pull request, updated in place, and decides whether it may merge.
 import fs from 'node:fs';
 
-const r = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), { GH_TOKEN, GITHUB_REPOSITORY: repo, PR, GITHUB_STEP_SUMMARY, IS_PUBLIC, GITHUB_RUN_ID } = process.env;
+// Two reports, one per phase. A missing one means that part did not finish, and that is never a pass.
+const parts = process.argv.slice(2).filter(a => !a.startsWith('--')).map(f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }), some = parts.find(Boolean) ?? { layer: process.env.BASE || 'development', from: 'origin/' + (process.env.BASE || 'development'), sha: process.env.SHA ?? '', results: [], seconds: 0 };
+const r = { ...some, seconds: parts.reduce((s, p) => s + (p?.seconds ?? 0), 0), results: parts.flatMap((p, i) => p?.results ?? [{ id: ['tools', 'project'][i], name: ['The tools', "The project's own checks"][i], blocks: true, private: false, state: 'error', why: 'this part stopped before it gave an answer; open the run, then run it again' }]) }, { GH_TOKEN, GITHUB_REPOSITORY: repo, PR, GITHUB_STEP_SUMMARY, IS_PUBLIC, GITHUB_RUN_ID } = process.env;
 const MARK = '<!-- pr-checks -->', pub = IS_PUBLIC === 'true';
 // Everything shown comes from the pull request, so nothing in it may act as markup, a mention or a link.
 const safe = s => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/([\\`*_{}[\]()#|~])/g, '\\$1').replace(/@/g, '@\u200b').replace(/:\/\//g, ':\u200b//');
