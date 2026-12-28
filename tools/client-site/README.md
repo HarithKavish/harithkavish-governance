@@ -21,7 +21,7 @@ Client sites are stricter by the owner's decision of 2026-12-28.
 ## Set up a site
 
 1. Copy `templates/claude-review.yml` and `templates/merge.yml` from here, and `checks.yml` and
-   `pr-gate.yml` from `tools/policy/templates/`, into `.github/workflows/`.
+   `pr-gate.yml` from `tools/policy/templates/`, into `.github/workflows/`. If the site has checks of its own, name them in `merge.yml`.
 2. Make `development` the default branch. The reviewer and `merge.yml` run from there.
 3. Add a workflow for pushes to `main` that runs `may-publish.mjs`, builds, and runs
    `publish.mjs`. Each script lists its settings at the top. Only the publish step gets the
@@ -37,6 +37,9 @@ Client sites are stricter by the owner's decision of 2026-12-28.
   so agents must never merge into `main`.
 - Anyone with write access can edit the publish workflow. The gate sends workflow changes to
   the owner, but on the free plan nothing enforces the gate itself.
-- The scripts come from this repository's `development` branch, like the shared checks.
+- The scripts come from this repository's `development` branch, like the shared checks. They run
+  with write access to the client's repository and with its Cloudflare token, so a change here
+  needs the same care as a change there. Run the drill against the branch before merging it.
+- A merge by `merge.mjs` starts no other workflow. Only the owner's merge into `main` does.
 
 Tests: `node --test tools/client-site/test.mjs`

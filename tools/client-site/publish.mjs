@@ -4,7 +4,8 @@
 // Environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 //              PROJECT    the Pages project
 //              DIR        the built site
-//              ORIGIN     the address to check, e.g. https://example.com
+//              ORIGIN     the address to check, e.g. https://example.com; for a preview, the
+//                         preview's own address, https://<branch>.<project>.pages.dev
 //              RELEASE    an id for this release, normally the commit
 //              BRANCH     "main" publishes for real; any other name makes a preview
 //              REDIRECTS  space-separated addresses that must redirect to ORIGIN
@@ -48,6 +49,14 @@ if (!problems.length) {
 problems.slice(0, 20).forEach((p) => console.log(`::error title=Release failed::${p}`));
 process.exitCode = 1;
 if (production && previous) {
+  try {
+    await putBack();
+  } catch (e) {
+    console.log(`::error title=ROLLBACK FAILED::${e.message}. The faulty version may be live. Roll back by hand in Cloudflare to ${previous}.`);
+  }
+}
+
+async function putBack() {
   const now = (await cloudflare('')).canonical_deployment?.id;
   if (now === previous) {
     console.log('::notice::The new version never went live, so there was nothing to put back.');

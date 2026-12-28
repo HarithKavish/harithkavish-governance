@@ -3,10 +3,11 @@ name: Merge
 # Merges a pull request into development or runway once BOTH its review and its checks have
 # passed. Never into main: the owner merges a release, and that is his approval of it.
 #
-# GOVERNED: must stay identical to tools/client-site/templates/merge.yml in
-# HarithKavish/harithkavish-governance.
+# GOVERNED: a copy of tools/client-site/templates/merge.yml in
+# HarithKavish/harithkavish-governance. Only the site's own checks may differ: the workflow
+# under `workflows` and the check name under REQUIRED.
 #
-# It runs when either one finishes and leaves the pull request alone until the other has too.
+# It runs when any of them finishes and leaves the pull request alone until the others have too.
 # It runs from the default branch and never checks out the pull request's own code.
 
 on:
@@ -40,3 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          REQUIRED: checks / result,gate

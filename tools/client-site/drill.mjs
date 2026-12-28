@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const project = `publish-drill-${Date.now().toString(36)}`;
 const origin = `https://${project}.pages.dev`;
 const root = await mkdtemp(join(tmpdir(), 'drill-'));
-const wrangler = (...args) => execFileSync('npx', ['--yes', 'wrangler@4.171.0', 'pages', 'project', ...args], { stdio: 'inherit' });
+const wrangler = (...args) => execFileSync('npx', ['--yes', 'wrangler@4.171.0', 'pages', 'project', ...args], { cwd: root, stdio: 'inherit' });
 
 async function publish(name, broken) {
   const dir = join(root, name);
@@ -21,7 +21,7 @@ async function publish(name, broken) {
   // Wrangler never uploads node_modules, so this page is missing from the live site.
   if (broken) await writeFile(join(dir, 'node_modules/lost.html'), '<!doctype html><title>Lost</title>');
   const env = { ...process.env, PROJECT: project, DIR: dir, ORIGIN: origin, RELEASE: name, BRANCH: 'main', REDIRECTS: '' };
-  return spawnSync(process.execPath, [join(import.meta.dirname, 'publish.mjs')], { env, stdio: 'inherit' }).status;
+  return spawnSync(process.execPath, [join(import.meta.dirname, 'publish.mjs')], { cwd: root, env, stdio: 'inherit' }).status;
 }
 
 wrangler('create', project, '--production-branch', 'main');
