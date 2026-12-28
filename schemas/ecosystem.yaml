@@ -11,7 +11,7 @@
 # Adding or changing an entry is a governance change (MAINTENANCE.md).
 
 schema_version: 2
-updated: 2026-11-01
+updated: 2026-12-28
 last_account_reconciliation: 2026-09-06
 
 ecosystem:
@@ -630,8 +630,11 @@ excluded:
     reason: Reviewed 2026-09-05; private test repository, not an ecosystem surface.
     last_checked: 2026-09-05
   - name: megha_malar_dance_academy
-    reason: Owner asked that it be left alone.
-    last_checked: 2026-09-05
+    reason: >-
+      Owner asked that it be left alone. Transferred at the owner's request to the
+      organisation harithkavishtechnologies on 2026-12-28, which this registry does not
+      cover (DEC-P02). Entry kept so the move is traceable.
+    last_checked: 2026-12-28
   - name: Multi-Object-Detection-using-YOLO
     reason: College mini project.
     last_checked: 2026-09-05

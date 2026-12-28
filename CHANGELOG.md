@@ -33,6 +33,16 @@ Format, newest first:
 
 ---
 
+## 2026-12-28T09:16:14Z -- Record that megha_malar_dance_academy left the account
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested)
+- **Change:** the excluded entry in `schemas/ecosystem.yaml` says the repository moved to the
+  organisation `harithkavishtechnologies` on 2026-12-28. It stays excluded.
+- **Why:** the registry covers the account, and whether it also covers the organisation is still
+  open (DEC-P02). Keeping the entry shows where the repository went; dropping it would look like
+  an oversight.
+
 ## 2026-12-26T10:35:53Z -- The owner's own pipeline runs the pull request checks; GitHub Actions is the backup
 
 - **Actor:** Claude (agent)
