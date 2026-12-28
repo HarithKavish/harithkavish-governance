@@ -33,6 +33,21 @@ Format, newest first:
 
 ---
 
+## 2026-12-28T13:23:39Z -- Client sites: the owner approves each release, and a bad publish undoes itself
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested)
+- **Change:** `tools/client-site/` holds the publishing steps for client websites in private
+  repositories: `merge.mjs` merges into `development` and `runway` once the review and the checks
+  have both passed, `may-publish.mjs` refuses a commit on `main` that the owner did not merge or
+  that did not pass, and `publish.mjs` checks the live site and restores the previous version on a
+  fault. `tools/policy/templates/pr-gate.yml` names the owner instead of using the repository's
+  owner.
+- **Why:** GitHub's free plan does not protect branches of private repositories. There, asking
+  GitHub to merge "when ready" merges at once, before the checks end. The guard moves to the one
+  place that decides what visitors see. In an organisation the repository's owner is the
+  organisation, so the gate could never recognise the owner's approval.
+
 ## 2026-12-28T09:16:14Z -- Record that megha_malar_dance_academy left the account
 
 - **Actor:** Claude (agent)

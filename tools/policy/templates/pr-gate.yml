@@ -56,7 +56,9 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           DEFAULT: ${{ github.event.repository.default_branch }}
-          OWNER: ${{ github.repository_owner }}
+          # Named, not github.repository_owner: in an organisation that is the organisation,
+          # which can neither raise nor approve anything.
+          OWNER: HarithKavish
           AUTHOR: ${{ github.event.pull_request.user.login }}
           # Minutes to wait for the reviewer. A review is several minutes of model
           # work; failing before it lands would make the gate meaningless noise.

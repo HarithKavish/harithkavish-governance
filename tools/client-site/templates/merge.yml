@@ -1,0 +1,46 @@
+name: Merge
+
+# Merges a pull request into development or runway once BOTH its review and its checks have
+# passed. Never into main: the owner merges a release, and that is his approval of it.
+#
+# GOVERNED: a copy of tools/client-site/templates/merge.yml in
+# HarithKavish/harithkavish-governance. Only the site's own checks may differ: the workflow
+# under `workflows`, the check name under REQUIRED, and the pinned commit.
+#
+# It runs when any of them finishes and leaves the pull request alone until the others have too.
+# It runs from the default branch and never checks out the pull request's own code.
+
+on:
+  # The warning is about running a pull request's code with write access. This runs only the
+  # pinned script below, and judges the pull request through GitHub's API.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [PR Gate, Checks]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: HarithKavish/harithkavish-governance
+          ref: <commit> # tools/client-site, reviewed
+          persist-credentials: false
+      - run: node tools/client-site/merge.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          REQUIRED: checks / result,gate
