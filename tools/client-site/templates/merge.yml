@@ -5,13 +5,15 @@ name: Merge
 #
 # GOVERNED: a copy of tools/client-site/templates/merge.yml in
 # HarithKavish/harithkavish-governance. Only the site's own checks may differ: the workflow
-# under `workflows` and the check name under REQUIRED.
+# under `workflows`, the check name under REQUIRED, and the pinned commit.
 #
 # It runs when any of them finishes and leaves the pull request alone until the others have too.
 # It runs from the default branch and never checks out the pull request's own code.
 
 on:
-  workflow_run:
+  # The warning is about running a pull request's code with write access. This runs only the
+  # pinned script below, and judges the pull request through GitHub's API.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [PR Gate, Checks]
     types: [completed]
 
@@ -34,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HarithKavish/harithkavish-governance
-          ref: development
+          ref: <commit> # tools/client-site, reviewed
           persist-credentials: false
       - run: node tools/client-site/merge.mjs
         env:
