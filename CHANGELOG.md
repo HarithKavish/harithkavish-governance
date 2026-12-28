@@ -33,6 +33,17 @@ Format, newest first:
 
 ---
 
+## 2026-12-28T17:04:04Z -- Name the ecosystem Nexus, and give it connections and permissions
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested)
+- **Change:** `standards/IDENTITY.md` says the ecosystem is called Nexus, and that the
+  Account holds sign-in while Nexus holds platform connections and agent permissions. The
+  `nexus` entry in `schemas/ecosystem.yaml` records the same.
+- **Why:** the owner decided on one place for permissions, so agents and workflows stop
+  carrying separate platform credentials. Sign-in stays apart so that a login never
+  becomes a grant.
+
 ## 2026-12-28T13:23:39Z -- Client sites: the owner approves each release, and a bad publish undoes itself
 
 - **Actor:** Claude (agent)
