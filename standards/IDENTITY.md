@@ -94,6 +94,18 @@ Signing in with a provider grants no authority over anything that provider hosts
 and connecting a provider is not a way to sign in. Conflating them is how a
 login becomes an unintended grant.
 
+**Nexus is where a person's connections and permissions are held.** The ecosystem is
+called Nexus. The Account answers *who is this person*; Nexus answers *what may be done
+on their behalf, by which agent, on which platform*. An application or agent that needs
+a third-party platform should obtain that access from Nexus rather than hold a
+credential of its own, once Nexus offers it.
+
+- Nexus keys everything by the Account subject and holds no login of its own.
+- A new way to sign in is added to the Account, never to Nexus, even when the same
+  provider is also a connection in Nexus.
+- Applications that already hold connections move one at a time. Until each has moved,
+  its own connection stays valid.
+
 ---
 
 ## Current State
