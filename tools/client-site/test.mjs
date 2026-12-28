@@ -49,15 +49,17 @@ test('failed checks refuse, unfinished ones wait, and a HOLD the owner merged is
 test('nothing merges into main by itself, or before every check has passed', () => {
   const pr = (base, head = 'feature/x', more = {}) => ({ base: { ref: base, repo: { full_name: 'o/r' } }, head: { ref: head, repo: { full_name: 'o/r' } }, ...more });
   const green = { gate: 'success', 'checks / result': 'success' };
-  assert.equal(judgeMerge(pr('development'), green).method, 'squash');
-  assert.equal(judgeMerge(pr('development', 'sync/main'), green).method, 'merge');
-  assert.equal(judgeMerge(pr('runway', 'development'), green).method, 'merge');
-  assert.ok(judgeMerge(pr('main', 'runway'), green).leave);
-  assert.ok(judgeMerge(pr('development'), { ...green, gate: 'running' }).leave);
-  assert.ok(judgeMerge(pr('development', 'feature/x', { draft: true }), green).leave);
+  assert.equal(judgeMerge(pr('development'), green, 'PASS').method, 'squash');
+  assert.equal(judgeMerge(pr('development', 'sync/main'), green, 'PASS').method, 'merge');
+  assert.equal(judgeMerge(pr('runway', 'development'), green, 'PASS').method, 'merge');
+  assert.ok(judgeMerge(pr('main', 'runway'), green, 'PASS').leave);
+  // The gate can be green without a PASS: it lets the owner's workflow changes through unread.
+  for (const verdict of ['HOLD', 'FAIL', null]) assert.match(judgeMerge(pr('development'), green, verdict).leave, /not PASS/);
+  assert.ok(judgeMerge(pr('development'), { ...green, gate: 'running' }, 'PASS').leave);
+  assert.ok(judgeMerge(pr('development', 'feature/x', { draft: true }), green, 'PASS').leave);
   const fork = pr('development');
   fork.head.repo = { full_name: 'x/r' };
-  assert.ok(judgeMerge(fork, green).leave);
+  assert.ok(judgeMerge(fork, green, 'PASS').leave);
 });
 
 test('files are looked for where Cloudflare Pages serves them', () => {

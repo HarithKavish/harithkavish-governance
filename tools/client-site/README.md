@@ -10,7 +10,7 @@ but not visitors.
 | Step | What happens | File |
 |---|---|---|
 | Pull request | Shared checks, a review with a verdict, and the gate | `checks.yml`, `claude-review.yml`, `pr-gate.yml` |
-| Into `development` or `runway` | Merged automatically, once the gate **and** the checks pass | `merge.yml` → `merge.mjs` |
+| Into `development` or `runway` | Merged automatically, once the reviewer says PASS, the gate **and** the checks pass. HOLD waits for the owner | `merge.yml` → `merge.mjs` |
 | Into `main` | **The owner merges.** That is his approval of the release | |
 | Before publishing | Refused unless the owner merged it, everything passed, and the files are exactly the ones checked | `may-publish.mjs` |
 | Publishing | Upload, check every page and file on the live site, and put the previous version back on a fault | `publish.mjs`, `verify-live.mjs` |

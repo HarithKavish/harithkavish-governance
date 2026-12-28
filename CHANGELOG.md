@@ -33,6 +33,16 @@ Format, newest first:
 
 ---
 
+## 2026-12-28T17:07:52Z -- Client sites: nothing merges itself without the reviewer's PASS
+
+- **Actor:** Claude (agent)
+- **Initiated by:** @HarithKavish (requested the client-site work; this corrects a fault in it)
+- **Change:** `tools/client-site/merge.mjs` now reads the reviewer's verdict itself and merges only
+  on PASS. `templates/merge.yml` also runs when the review finishes.
+- **Why:** corrects 2026-12-28T13:23:39Z. The gate passes the owner's own workflow changes without
+  reading the verdict, because the owner would merge those himself. The merge step trusted the gate
+  alone, so on its first day it merged a pull request that the reviewer had put on HOLD.
+
 ## 2026-12-28T17:04:04Z -- Name the ecosystem Nexus, and give it connections and permissions
 
 - **Actor:** Claude (agent)
